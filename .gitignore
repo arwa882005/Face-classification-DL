@@ -58,3 +58,9 @@ __pycache__/
 !/results/retinaface/widerface/recall_by_size.csv
 !/results/training/history_resnet50_triplet.csv
 !/results/training/val_metrics_resnet50_triplet.json
+
+# FaceOrganizer app
+/library/
+/library-*/
+node_modules/
+/demo_photos/

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FaceOrganizer</title>
+    <link rel="icon" href="/icon.svg" />
+    <script>
+      // Apply the saved look before the first paint
+      try {
+        const s = JSON.parse(localStorage.getItem('faceorganizer') || '{}')
+        document.documentElement.dataset.theme = s.theme || 'porcelain'
+        if (s.lang === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl' }
+      } catch { document.documentElement.dataset.theme = 'porcelain' }
+    </script>
+    <script type="module" crossorigin src="/assets/index-BwhTtXvC.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-C5alAsJD.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
