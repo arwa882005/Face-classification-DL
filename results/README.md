@@ -1,0 +1,2 @@
+# Benchmark results
+This directory contains selected aggregate training, verification and clustering CSV/JSON results. The self-trained ResNet-50 with ArcFace loss achieved 88.15% mean LFW verification accuracy over ten folds according to the Colab run. The project includes the notebook that reproduces this experiment. Personal albums, identity previews, per-face assignments and embedding arrays are kept separately in the local research workspace.

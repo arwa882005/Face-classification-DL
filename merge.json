@@ -1,0 +1,4 @@
+{
+  "class": "src.merge:MutualMerge",
+  "options": {"center": 0.40, "median": 0.90, "maximum": 1.30}
+}

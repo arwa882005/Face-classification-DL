@@ -1,0 +1,2 @@
+model,pipeline,accuracy_mean,precision_mean,recall_mean,f1_mean,accuracy_std,auc,tar_at_far_1pct,threshold_mean,detection_rate
+resnet50_triplet,RetinaFace + alignment,0.93583,0.94143,0.92967,0.93535,0.01001,0.984,0.755,0.9711,1.0

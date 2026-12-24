@@ -1,0 +1,49 @@
+{
+  "detector": {
+    "class": "src.vision:Retina",
+    "options": {
+      "threshold": 0.5,
+      "max_side": 1600
+    }
+  },
+  "aligner": {
+    "class": "src.vision:FivePoint",
+    "options": {}
+  },
+  "embedder": {
+    "class": "src.arcface:ArcFace",
+    "options": {
+      "checkpoint": "models/arcface/w600k_r50.onnx"
+    }
+  },
+  "batch_size": 8,
+  "modes": {
+    "strict": {
+      "class": "src.clustering:Strict",
+      "options": {
+        "k": 20,
+        "cutoff": 0.95,
+        "scale": 0.12,
+        "seed": 42
+      }
+    },
+    "balanced": {
+      "class": "src.clustering:Balanced",
+      "options": {
+        "cutoff": 0.59,
+        "preset": "medium",
+        "votes": 2,
+        "guard": true
+      }
+    },
+    "expanded": {
+      "class": "src.clustering:Strict",
+      "options": {
+        "k": 20,
+        "cutoff": 1.15,
+        "scale": 0.12,
+        "seed": 42
+      }
+    }
+  }
+}
