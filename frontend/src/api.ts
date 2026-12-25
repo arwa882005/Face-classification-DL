@@ -54,10 +54,35 @@ const newest = (key: 'date' | 'added') => (a: Photo, b: Photo) => b[key].localeC
 export const photosOf = (state: State, person: string) =>
   state.photos.filter(p => p.faces.some(f => f.person === person)).sort(newest('date'))
 
+/* A group is a set of people, written as their ids joined by +. It follows from the photos, so nothing extra is saved. */
+export const groupKey = (ids: string[]) => [...ids].sort().join('+')
+const known = (photo: Photo) => [...new Set(photo.faces.flatMap(f => f.person ?? []))]
+/** No other face in the photo, not even an ungrouped one. */
+export const onlyThem = (photo: Photo, key: string) => photo.faces.every(f => f.person && key.split('+').includes(f.person))
+/** Every photo with all of these people; photos of nobody else come first. */
+export function photosTogether(state: State, key: string) {
+  const ids = key.split('+')
+  return state.photos.filter(p => { const here = known(p); return ids.every(id => here.includes(id)) })
+    .sort((a, b) => Number(onlyThem(b, key)) - Number(onlyThem(a, key)) || newest('date')(a, b))
+}
+/** The people of a group, or null when one of them is no longer in the library. */
+export function groupPeople(state: State, key: string) {
+  const ids = new Set(key.split('+'))
+  const people = ranked(state).filter(p => ids.has(p.id))
+  return people.length === ids.size ? people : null
+}
+/** Each set of two or more people that makes up a photo, the most photographed first. */
+export function groupsOf(state: State) {
+  const keys = new Set(state.photos.map(known).filter(ids => ids.length > 1).map(groupKey))
+  return [...keys].map(key => ({ key, people: groupPeople(state, key) ?? [], photos: photosTogether(state, key) }))
+    .sort((a, b) => b.photos.length - a.photos.length || a.people.length - b.people.length || a.key.localeCompare(b.key))
+}
+
 /** The photos behind a page. The viewer moves through the same list. */
 export function photosAt(state: State, place: string[], photo?: string): Photo[] {
   switch (place[0]) {
     case 'people': return photosOf(state, place[1])
+    case 'groups': return photosTogether(state, place[1] ?? '')
     case 'favorites': return state.photos.filter(p => p.favorite).sort(newest('date'))
     case 'recent': return [...state.photos].sort(newest('added')).slice(0, 200)
     case 'review': return state.photos.filter(p => p.id === photo)

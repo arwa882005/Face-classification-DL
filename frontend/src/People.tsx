@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, media, photosOf, ranked, type Person } from './api'
+import { api, groupKey, media, photosOf, ranked, type Person } from './api'
 import { ChoiceBar, DeleteChosen, Search, useActions, useChoice } from './actions'
 import { go, link, useApp } from './context'
 import { Icon } from './icons'
@@ -45,6 +45,7 @@ export function People({ favorites }: { favorites?: boolean }) {
         {loved.length < people.length && <section className="band">{!!loved.length && <h2>{t('everyone')}</h2>}<div className="people">{people.filter(p => !p.favorite).map(show)}</div></section>}
       </>}
       {choice.on && <ChoiceBar choice={choice}>
+        <button className="quiet" disabled={chosen.length < 2} onClick={() => go('groups', groupKey(chosen.map(p => p.id)))}>{t('together')}</button>
         <button className="primary" disabled={chosen.length < 2} onClick={() => act(() => api.merge(chosen[0].id, chosen.slice(1).map(p => p.id)), 'didMerge').then(s => s && choice.stop())}>{t('merge')}</button>
       </ChoiceBar>}
     </>

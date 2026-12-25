@@ -28,7 +28,7 @@ For optional post-clustering merging, pass a saved run folder to post_merge.py. 
 
 ## Photo library app
 
-A local interface for the same pipeline: import photos, browse people, correct groups and review uncertain matches. It uses the Expanded mode. Everything stays on this computer.
+A local interface for the same pipeline: import photos, browse people and the photos they share, correct groups and review uncertain matches. It uses the Expanded mode. Everything stays on this computer.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup_app.ps1   # once: Python packages and model weights

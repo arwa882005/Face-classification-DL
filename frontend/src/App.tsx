@@ -3,6 +3,7 @@ import { Confirm, NameDialog, Picker } from './actions'
 import { THEMES, link, useApp, useRoute } from './context'
 import { number, type Key } from './i18n'
 import { Icon, type IconName } from './icons'
+import { GroupPage, Groups } from './Groups'
 import { Activity, DropArea, ImportSheet } from './Import'
 import { Menu } from './layers'
 import { People, PersonPage } from './People'
@@ -11,7 +12,7 @@ import { Review } from './Review'
 import { Viewer } from './Viewer'
 
 const SECTIONS: [Key, [string, IconName, Key][]][] = [
-  ['library', [['photos', 'photos', 'allPhotos'], ['people', 'people', 'people'], ['favorites', 'heart', 'favoritePhotos'], ['favorite-people', 'lovedPeople', 'favoritePeople'], ['recent', 'clock', 'recent']]],
+  ['library', [['photos', 'photos', 'allPhotos'], ['people', 'people', 'people'], ['groups', 'groups', 'groups'], ['favorites', 'heart', 'favoritePhotos'], ['favorite-people', 'lovedPeople', 'favoritePeople'], ['recent', 'clock', 'recent']]],
   ['faces', [['review', 'review', 'review']]],
   ['other', [['settings', 'settings', 'settings']]],
 ]
@@ -82,7 +83,7 @@ function useScroll(path: string, ready: boolean) {
   }, [])
   useLayoutEffect(() => {
     at.current = path
-    window.scrollTo(0, path.startsWith('people/') ? 0 : scrolls[path] ?? 0)
+    window.scrollTo(0, /^(people|groups)\//.test(path) ? 0 : scrolls[path] ?? 0)
   }, [path, ready])
 }
 
@@ -105,6 +106,7 @@ export function App() {
   const content = () => {
     switch (page) {
       case 'people': return place[1] ? <PersonPage key={place[1]} id={place[1]} /> : <People key="people" />
+      case 'groups': return place[1] ? <GroupPage key={place[1]} id={place[1]} /> : <Groups />
       case 'favorite-people': return <People key="loved" favorites />
       case 'review': return <Review />
       case 'settings': return <Settings />

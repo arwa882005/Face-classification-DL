@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, type Person, type State, type Status } from './api'
-import { count, translate, type Key, type Lang, type Noun, type Values } from './i18n'
+import { count, listed, translate, type Key, type Lang, type Noun, type Values } from './i18n'
 import type { MenuSpec } from './layers'
 
 export const THEMES = ['porcelain', 'warm', 'midnight', 'sage'] as const
@@ -18,6 +18,7 @@ type Value = {
   t: (key: Key, values?: Values) => string
   counted: (noun: Noun, n: number) => string
   nameOf: (p: Person) => string
+  namesOf: (people: Person[]) => string
   /** Runs one change and shows what happened, with Undo when it can be undone. */
   act: (work: () => Promise<State>, done?: Key) => Promise<State | null>
   undo: () => void
@@ -146,6 +147,7 @@ export function Provider({ children }: { children: ReactNode }) {
       state, offline, reload, lang, setLang, theme, setTheme, narrow, setNarrow, t,
       counted: (noun, n) => count(lang, noun, n),
       nameOf: p => p.name || t('person', { n: p.number }),
+      namesOf: people => listed(lang, people.map(p => p.name || t('person', { n: p.number }))),
       act, undo, toast, hush: () => setToast(null), menu, openMenu, picker, pick, naming, askName, confirming, confirm,
       status, running, finished, importing, uploading, results, addFiles, process,
       setImporting: open => { setImporting(open); if (!open) { setFinished(false); setResults(nothing) } },

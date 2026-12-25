@@ -15,6 +15,9 @@ const en = {
   noPeople: 'People will appear here', noPeopleText: 'Import photos and the faces in them are grouped for you.',
   noFavoritePeople: 'No favorite people yet', noFavoritePeopleText: 'Use the heart on a person’s page to keep them here.',
   moveTo: 'Move to…', newPerson: 'New person', notHere: 'Not this person', choosePerson: 'Choose a person', mergeTitle: 'Merge {name} with',
+  // groups
+  groups: 'Groups', noGroups: 'Groups will appear here', noGroupsText: 'A group is made when a photo shows two or more people.', plus: '+{n}',
+  goneGroup: 'This group is no longer in the library.', onlyThem: 'Only them', withOthers: 'With others', notTogether: 'No photos of them together', together: 'Photos together',
   // photos
   noPhotos: 'Start with your photos', noPhotosText: 'Drop them anywhere in this window.', noFavorites: 'No favorite photos yet',
   noFavoritesText: 'Use the heart while viewing a photo to keep it here.',
@@ -52,6 +55,8 @@ const ar: typeof en = {
   noPeople: 'سيظهر الأشخاص هنا', noPeopleText: 'استورد صورًا وستُجمّع الوجوه التي فيها تلقائيًا.',
   noFavoritePeople: 'لا يوجد أشخاص مفضّلون بعد', noFavoritePeopleText: 'استخدم رمز القلب في صفحة الشخص لإبقائه هنا.',
   moveTo: 'نقل إلى…', newPerson: 'شخص جديد', notHere: 'ليس هذا الشخص', choosePerson: 'اختر شخصًا', mergeTitle: 'دمج {name} مع',
+  groups: 'المجموعات', noGroups: 'ستظهر المجموعات هنا', noGroupsText: 'تتكوّن المجموعة عندما تظهر في الصورة وجوه شخصين أو أكثر.', plus: '+{n}',
+  goneGroup: 'لم تعد هذه المجموعة في المكتبة.', onlyThem: 'هم فقط', withOthers: 'مع آخرين', notTogether: 'لا توجد صور تجمعهم', together: 'صورهم معًا',
   noPhotos: 'ابدأ بصورك', noPhotosText: 'أفلتها في أي مكان من هذه النافذة.', noFavorites: 'لا توجد صور مفضّلة بعد',
   noFavoritesText: 'استخدم رمز القلب أثناء عرض صورة لإبقائها هنا.',
   delete: 'حذف', deleteTitle: 'حذف {photos}؟', deleteText: 'الحذف من FaceOrganizer فقط. لن تتغيّر الملفات الأصلية على جهازك.', didDelete: 'تم الحذف',
@@ -79,6 +84,10 @@ export const number = (lang: Lang, n: number) => new Intl.NumberFormat(lang === 
 
 export const translate = (lang: Lang, key: Key, values: Values = {}) =>
   words[lang][key].replace(/\{(\w+)\}/g, (_, k) => typeof values[k] === 'number' ? number(lang, values[k]) : String(values[k] ?? ''))
+
+/** Names joined the way the language does it. Each is isolated so Arabic and Latin names keep their order. */
+export const listed = (lang: Lang, names: string[]) =>
+  new Intl.ListFormat(lang, { type: 'conjunction' }).format(names.map(n => `\u2068${n}\u2069`))
 
 const nouns = {
   photo: {
