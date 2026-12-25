@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { media, photosAt, type Photo } from './api'
+import { ChoiceBar, DeleteChosen, useChoice } from './actions'
 import { link, useApp } from './context'
 import { day, month } from './i18n'
 import { Icon } from './icons'
@@ -28,6 +29,7 @@ export function Grid({ photos, place, chosen, toggle }: { photos: Photo[]; place
 export function Photos({ place }: { place: string[] }) {
   const { state, t, lang, counted, setImporting } = useApp()
   const page = place[0]
+  const choice = useChoice()
   if (!state) return <div className="grid ghosts" aria-busy="true">{Array.from({ length: 12 }, (_, i) => <span key={i} className="tile" style={{ '--ratio': [1.5, .8, 1.3][i % 3] } as React.CSSProperties} />)}</div>
   const photos = photosAt(state, place)
   if (!state.photos.length) return <Empty icon="photos" title={t('noPhotos')} text={t('noPhotosText')}><button className="primary" onClick={() => setImporting(true)}>{t('import')}</button></Empty>
@@ -41,8 +43,9 @@ export function Photos({ place }: { place: string[] }) {
   }
   return (
     <>
-      <div className="heading"><h1>{t(page === 'favorites' ? 'favoritePhotos' : page === 'recent' ? 'recent' : 'allPhotos')}</h1><span className="count">{counted('photo', photos.length)}</span></div>
-      {groups.map(g => <section key={g.title} className="period"><h2>{g.title}</h2><Grid photos={g.photos} place={place} /></section>)}
+      <div className="heading"><h1>{t(page === 'favorites' ? 'favoritePhotos' : page === 'recent' ? 'recent' : 'allPhotos')}</h1><div className="tools"><span className="count">{counted('photo', photos.length)}</span>{!choice.on && <button className="quiet" onClick={choice.start}>{t('select')}</button>}</div></div>
+      {groups.map(g => <section key={g.title} className="period"><h2>{g.title}</h2><Grid photos={g.photos} place={place} chosen={choice.ids} toggle={choice.on ? choice.toggle : undefined} /></section>)}
+      {choice.on && <ChoiceBar choice={choice}><DeleteChosen choice={choice} /></ChoiceBar>}
     </>
   )
 }

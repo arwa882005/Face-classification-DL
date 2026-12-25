@@ -38,6 +38,7 @@ export const api = {
   },
   person: (id: string, edit: { name?: string; cover?: string; favorite?: boolean }) => call<State>('PATCH', `/api/people/${id}`, edit),
   photo: (id: string, edit: { favorite: boolean }) => call<State>('PATCH', `/api/photos/${id}`, edit),
+  remove: (photos: string[]) => call<State>('POST', '/api/photos/delete', { photos }),
   merge: (target: string, sources: string[]) => call<State>('POST', '/api/merge', { target, sources }),
   assign: (faces: string[], to: { person?: string; new?: boolean; name?: string }) => call<State>('POST', '/api/assign', { faces, ...to }),
   questions: () => call<Questions>('GET', '/api/review'),
@@ -59,7 +60,7 @@ export function photosAt(state: State, place: string[], photo?: string): Photo[]
     case 'people': return photosOf(state, place[1])
     case 'favorites': return state.photos.filter(p => p.favorite).sort(newest('date'))
     case 'recent': return [...state.photos].sort(newest('added')).slice(0, 200)
-    case 'review': case 'ungrouped': return state.photos.filter(p => p.id === photo)
+    case 'review': return state.photos.filter(p => p.id === photo)
     default: return [...state.photos].sort(newest('date'))
   }
 }

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { api, media, ranked, type Face, type Person } from './api'
-import { go, useApp, type NameSpec, type PickSpec } from './context'
+import { go, useApp, type ConfirmSpec, type NameSpec, type PickSpec } from './context'
 import { Icon } from './icons'
-import { Sheet, type Item } from './layers'
+import { Sheet, useKeys, type Item } from './layers'
 
 /** Everything a person or a face can do, in one place so that every page offers the same actions. */
 export function useActions() {
   const app = useApp()
-  const { act, t, nameOf, askName, pick } = app
+  const { act, t, nameOf, askName, pick, confirm, counted } = app
   const rename = (p: Person) => askName({ title: t('renamePerson'), value: p.name, onSave: name => act(() => api.person(p.id, { name }), 'didRename') })
   const love = (p: Person) => act(() => api.person(p.id, { favorite: !p.favorite }))
   const merge = (p: Person) => pick({ title: t('mergeTitle', { name: nameOf(p) }), without: [p.id], onPick: other => other && act(() => api.merge(p.id, [other]), 'didMerge') })
@@ -18,6 +18,11 @@ export function useActions() {
     onPick: id => id ? act(() => api.assign(faces, { person: id }), 'didMove').then(s => s && after?.()) : newPerson(faces, after),
   })
   const notPerson = (face: string, person: string) => act(() => api.answer({ face, person, answer: 'different' }), 'didRemove')
+
+  const remove = (photos: string[], run?: () => void) => confirm({
+    title: t('deleteTitle', { photos: counted('photo', photos.length) }), text: t('deleteText'), yes: t('delete'),
+    onYes: run ?? (() => act(() => api.remove(photos), 'didDelete')),
+  })
 
   const personItems = (p: Person, more: Item[] = []): Item[] => [
     { icon: 'pen', label: t('rename'), run: () => rename(p) },
@@ -36,7 +41,41 @@ export function useActions() {
     { icon: 'move', label: t('assign'), run: () => move([face.id], []) },
     { icon: 'newPerson', label: t('makePerson'), run: () => newPerson([face.id]) },
   ]
-  return { rename, love, merge, newPerson, move, personItems, faceItems }
+  return { rename, love, merge, newPerson, move, remove, personItems, faceItems }
+}
+
+export function useChoice() {
+  const [ids, set] = useState<Set<string> | null>(null)
+  return {
+    on: !!ids, ids: ids ?? new Set<string>(), start: () => set(new Set()), stop: () => set(null),
+    toggle: (id: string) => set(old => { const next = new Set(old); next.delete(id) || next.add(id); return next }),
+  }
+}
+export type Choice = ReturnType<typeof useChoice>
+
+export function ChoiceBar({ choice, children }: { choice: Choice; children: React.ReactNode }) {
+  const { t } = useApp()
+  useKeys(e => { if (e.key === 'Escape') choice.stop() })
+  return <div className="choicebar" role="toolbar"><span aria-live="polite">{t('selected', { n: choice.ids.size })}</span>{children}<button className="round" onClick={choice.stop} aria-label={t('cancel')} title={t('cancel')}><Icon name="close" size={20} /></button></div>
+}
+
+export function DeleteChosen({ choice }: { choice: Choice }) {
+  const { t, running, act } = useApp()
+  const { remove } = useActions()
+  const ids = [...choice.ids]
+  return <button className="round" disabled={!ids.length || running} aria-label={t('delete')} title={t('delete')}
+    onClick={() => remove(ids, () => act(() => api.remove(ids), 'didDelete').then(s => s && choice.stop()))}><Icon name="trash" size={20} /></button>
+}
+
+export function Confirm({ spec, close }: { spec: ConfirmSpec; close: () => void }) {
+  const { t } = useApp()
+  return (
+    <Sheet title={spec.title} close={close} className="small">
+      <div className="confirm"><p>{spec.text}</p>
+        <div className="ends"><button className="quiet" data-focus onClick={close}>{t('cancel')}</button><button className="primary danger" onClick={() => { close(); spec.onYes() }}>{spec.yes}</button></div>
+      </div>
+    </Sheet>
+  )
 }
 
 export function Search({ value, set, focus }: { value: string; set: (v: string) => void; focus?: boolean }) {

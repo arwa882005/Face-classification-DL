@@ -28,8 +28,8 @@ function placeLabels(faces: Face[], text: (f: Face) => string, w: number, h: num
 }
 
 export function Viewer({ place, id, face: wanted }: { place: string[]; id: string; face?: string }) {
-  const { state, t, lang, nameOf, act, openMenu, menu } = useApp()
-  const { faceItems } = useActions()
+  const { state, t, lang, nameOf, act, openMenu, menu, running } = useApp()
+  const { faceItems, remove } = useActions()
   const [faces, setFaces] = useState(false)
   const [panel, setPanel] = useState(false)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -46,12 +46,18 @@ export function Viewer({ place, id, face: wanted }: { place: string[]; id: strin
   const photo: Photo | undefined = known.get(id)
   const close = () => go(...place)
   const move = (step: number) => { const to = list[index + step]; if (to) { setHovered(null); swap(...place, 'photo', to) } }
+  const erase = () => !running && remove([id], () => {      // go to the neighbour first, so the viewer stays open
+    const to = list[index + 1] ?? list[index - 1]
+    to ? swap(...place, 'photo', to) : close()
+    act(() => api.remove([id]), 'didDelete').then(s => { if (!s && to) swap(...place, 'photo', id) })
+  })
 
   useDialog(dialog, e => {
     const typing = e.ctrlKey || e.metaKey || e.altKey
     if (e.key === 'Escape') panel ? setPanel(false) : close()
     else if (e.key === 'ArrowLeft') move(lang === 'ar' ? 1 : -1)
     else if (e.key === 'ArrowRight') move(lang === 'ar' ? -1 : 1)
+    else if (e.key === 'Delete') erase()
     else if (!typing && e.code === 'KeyF') setFaces(v => !v)
     else if (!typing && e.code === 'KeyI') setPanel(v => !v)
   })
@@ -108,6 +114,7 @@ export function Viewer({ place, id, face: wanted }: { place: string[]; id: strin
             onClick={() => act(() => api.photo(photo.id, { favorite: !photo.favorite }))}><Icon name="heart" filled={photo.favorite} /></button>
           <button className="round" aria-pressed={faces} disabled={!photo.faces.length} onClick={() => setFaces(!faces)} aria-label={t(faces ? 'hideFaces' : 'showFaces')} title={t(faces ? 'hideFaces' : 'showFaces')}><Icon name="face" /></button>
           <button className="round" aria-pressed={panel} aria-expanded={panel} onClick={() => setPanel(!panel)} aria-label={t('info')} title={t('info')}><Icon name="info" /></button>
+          <button className="round" disabled={running} onClick={erase} aria-label={t('delete')} title={t('delete')}><Icon name="trash" /></button>
         </div>
       </div>
       <div className="stage" {...touch}>

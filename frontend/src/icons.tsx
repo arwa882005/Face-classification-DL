@@ -16,7 +16,7 @@ const paths = {
   lovedPeople: 'M10 4.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM3.500 19.500c.4-3.500 2.700-5.300 6.500-5.300.6 0 1.200 0 1.700.1M17.300 20s-3.600-2-3.600-4.500a1.950 1.950 0 013.600-1 1.950 1.950 0 013.600 1c0 2.500-3.600 4.500-3.600 4.500z',
   clock: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17zM12 7.500V12l3 2',
   review: 'M9 6a6 6 0 100 12A6 6 0 009 6zM15 6a6 6 0 100 12 6 6 0 000-12z',
-  ungrouped: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17z',
+  trash: 'M5 7h14M9.500 7V5.500a1 1 0 011-1h3a1 1 0 011 1V7M6.800 7l.8 11.200a1.500 1.500 0 001.500 1.300h5.800a1.500 1.500 0 001.500-1.300L17.200 7M10.300 10.500v5.500M13.700 10.500v5.500',
   settings: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6a2 2 0 100 4 2 2 0 000-4zM9 14a2 2 0 100 4 2 2 0 000-4z',
   import: 'M12 4v11M7.500 10.800l4.500 4.500 4.500-4.500M4.500 16.500V18a2 2 0 002 2h11a2 2 0 002-2v-1.500',
   pen: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
@@ -32,8 +32,7 @@ export function Icon({ name, size = 22, filled }: { name: IconName; size?: numbe
   return (
     <svg className={turning.has(name) ? 'icon turns' : 'icon'} width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor" strokeWidth={name === 'more' ? 2.4 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={paths[name]} strokeDasharray={name === 'ungrouped' ? '3.300 3.380' : undefined} />
-      {name === 'ungrouped' && <path d="M9.500 10v.6M14.500 10v.6M9.200 14.300c1.700 1.400 3.900 1.400 5.600 0" />}
+      <path d={paths[name]} />
     </svg>
   )
 }

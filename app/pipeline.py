@@ -11,6 +11,8 @@ import pandas as pd
 from src.components import ROOT, Detection, create
 from src.organizer import organize
 
+from .library import open_rgb
+
 MODE = 'expanded'
 
 
@@ -42,6 +44,13 @@ class Detector(Remember):
                 except ValueError:      # last line of an interrupted write
                     continue
                 self.known[entry['key']] = entry['faces']
+
+    def forget(self, rgb):
+        faces = self.known.pop(digest(rgb), [])
+        tmp = self.file.with_name('tmp_' + self.file.name)
+        tmp.write_text('\n'.join(json.dumps(dict(key=k, faces=f)) for k, f in self.known.items()), encoding='utf-8')
+        tmp.replace(self.file)
+        return [Detection(tuple(f['box']), np.array(f['landmarks']), f['confidence']) for f in faces]
 
     def detect(self, rgb):
         key = digest(rgb)
@@ -79,6 +88,8 @@ class Embedder(Remember):
             tmp = self.file.with_name('tmp_' + self.file.name)
             np.savez(tmp, keys=np.array(list(self.known)), vectors=np.stack(list(self.known.values())))
             tmp.replace(self.file)
+        else:
+            self.file.unlink(missing_ok=True)
 
 
 class Clusterer:
@@ -107,11 +118,24 @@ class Runner:
                      library.cache / f"embeddings_{tag(config['embedder'], config['aligner'])}.npz"),
             {MODE: Clusterer(config['modes'][MODE], self.status)})
 
+    def forget(self, path):
+        """Remove the cached results of a deleted picture."""
+        detector, aligner, embedder, _ = self.components
+        rgb = np.asarray(open_rgb(path))
+        for face in detector.forget(rgb):
+            try:
+                embedder.known.pop(digest(aligner.align(rgb, face)), None)
+            except ValueError:       # a face that could not be aligned was never embedded
+                pass
+        embedder.save()
+
     def start(self):
         if not self.library.state['photos']:
             raise ValueError('Import photos first')
         if not self.busy.acquire(blocking=False):
             return False
+        if self.library.previous and self.library.previous[0] == 'delete':
+            self.library._remember(None)      # restoring a photo during a run would lose its faces
         self.status.update(state='detecting', done=0, faces=0, seconds=0, error=None,
                            total=len(self.library.state['photos']))
         threading.Thread(target=self._work, daemon=True).start()

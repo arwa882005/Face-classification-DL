@@ -1,26 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NameDialog, Picker } from './actions'
+import { Confirm, NameDialog, Picker } from './actions'
 import { THEMES, link, useApp, useRoute } from './context'
 import { number, type Key } from './i18n'
 import { Icon, type IconName } from './icons'
 import { Activity, DropArea, ImportSheet } from './Import'
 import { Menu } from './layers'
-import { People, PersonPage, Ungrouped } from './People'
+import { People, PersonPage } from './People'
 import { Empty, Photos } from './Photos'
 import { Review } from './Review'
 import { Viewer } from './Viewer'
 
 const SECTIONS: [Key, [string, IconName, Key][]][] = [
   ['library', [['photos', 'photos', 'allPhotos'], ['people', 'people', 'people'], ['favorites', 'heart', 'favoritePhotos'], ['favorite-people', 'lovedPeople', 'favoritePeople'], ['recent', 'clock', 'recent']]],
-  ['faces', [['review', 'review', 'review'], ['ungrouped', 'ungrouped', 'ungrouped']]],
+  ['faces', [['review', 'review', 'review']]],
   ['other', [['settings', 'settings', 'settings']]],
 ]
 const TITLES = Object.fromEntries(SECTIONS.flatMap(([, items]) => items.map(([page, , title]) => [page, title])))
 
 function Sidebar({ page, open, close }: { page: string; open: boolean; close: () => void }) {
   const { t, lang, state, narrow, setNarrow, setImporting } = useApp()
-  const loose = state?.photos.reduce((n, p) => n + p.faces.filter(f => !f.person).length, 0) ?? 0
-  const amount: Record<string, number> = { review: state?.review ?? 0, ungrouped: loose }
+  const amount: Record<string, number> = { review: state?.review ?? 0 }
   return (
     <>
       {open && <div className="shade" onClick={close} />}
@@ -89,7 +88,7 @@ function useScroll(path: string, ready: boolean) {
 
 export function App() {
   const app = useApp()
-  const { t, offline, reload, state, menu, openMenu, picker, pick, naming, askName, importing, undo } = app
+  const { t, offline, reload, state, menu, openMenu, picker, pick, naming, askName, confirming, confirm, importing, undo } = app
   const { place, photo, face } = useRoute()
   const [drawer, setDrawer] = useState(false)
   const page = place[0], path = place.join('/')
@@ -108,7 +107,6 @@ export function App() {
       case 'people': return place[1] ? <PersonPage key={place[1]} id={place[1]} /> : <People key="people" />
       case 'favorite-people': return <People key="loved" favorites />
       case 'review': return <Review />
-      case 'ungrouped': return <Ungrouped />
       case 'settings': return <Settings />
       default: return <Photos place={page === 'favorites' || page === 'recent' ? [page] : ['photos']} />
     }
@@ -124,6 +122,7 @@ export function App() {
       {importing && <ImportSheet />}
       {picker && <Picker key={picker.title} spec={picker} close={() => pick(null)} />}
       {naming && <NameDialog key={naming.title} spec={naming} close={() => askName(null)} />}
+      {confirming && <Confirm spec={confirming} close={() => confirm(null)} />}
       {menu && <Menu spec={menu} close={() => { openMenu(null); menu.onClose?.() }} />}
       <Toast />
       <DropArea />

@@ -3,7 +3,7 @@
 Everything lives in library/library.json (plus embeddings.npz). The clustering result of a run is an
 input to this file, never the other way round: nothing here changes how the pipeline groups faces.
 """
-import copy, hashlib, json, os, re, threading
+import copy, hashlib, json, os, re, shutil, threading, traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -73,6 +73,8 @@ class Library:
             with np.load(self.vector_file, allow_pickle=False) as saved:
                 self.vectors = dict(zip(saved['ids'].tolist(), saved['vectors']))
         self.previous = None    # one step of undo: (label, state)
+        self.trash = self.root / 'trash'      # deleted photos wait here while Undo is possible
+        self.forget = lambda path: None       # set by the server: drops cached results of a picture
 
     def save(self):
         write_atomic(self.file, json.dumps(self.state, ensure_ascii=False, indent=1).encode('utf-8'))
@@ -107,9 +109,71 @@ class Library:
             thumb = image.copy()
             thumb.thumbnail((640, 640))
             thumb.save(self.cache / 'thumb' / f'{pid}.webp', quality=82)
-            self.previous = None
+            self._remember(None)
             self.save()
             return 'added', pid
+
+    def delete_photos(self, photos):
+        """Takes photos out of the library. The files are erased once the deletion can no longer be undone."""
+        photos = list(dict.fromkeys(photos))
+        with self.lock:
+            files = [self.photo(p)['file'] for p in photos]
+            self._remember(None)
+            self.trash.mkdir(exist_ok=True)
+
+            def action():
+                state = self.state
+                state['photos'] = {i: p for i, p in state['photos'].items() if i not in photos}
+                state['faces'] = {f: a for f, a in state['faces'].items() if a['photo'] not in photos}
+                state['assign'] = {f: a for f, a in state['assign'].items() if f in state['faces']}
+            moved = []
+            try:
+                for file in files:
+                    if (self.photos_dir / file).exists():
+                        (self.photos_dir / file).replace(self.trash / file)
+                        moved.append(file)
+                self._change('delete', action)
+            except BaseException:
+                for file in moved:
+                    (self.trash / file).replace(self.photos_dir / file)
+                raise
+
+    def _remember(self, value):
+        if self.previous and self.previous[0] == 'delete':
+            self.purge()
+        self.previous = value
+
+    def purge(self):
+        """Erase deleted photos and everything made from them. Also run at the start of the app."""
+        with self.lock, self.drawing:
+            kept = {p['file'] for p in self.state['photos'].values()}
+            erased = False
+            for path in self.trash.iterdir() if self.trash.is_dir() else ():
+                if path.name in kept:         # the app stopped in the middle of a deletion
+                    path.replace(self.photos_dir / path.name)
+                    continue
+                try:
+                    self.forget(path)
+                except Exception:
+                    traceback.print_exc()
+                path.unlink()
+                erased = True
+            if not erased:
+                return
+            for kind, known in (('thumb', 'photos'), ('preview', 'photos'), ('face', 'faces')):
+                for path in (self.cache / kind).iterdir():
+                    if path.stem not in self.state[known]:
+                        path.unlink(missing_ok=True)
+            # A run holds copies of all photos. Nothing reads it later and the next run writes a new one.
+            shutil.rmtree(self.root / 'runs', ignore_errors=True)
+            self.vectors = {f: v for f, v in self.vectors.items() if f in self.state['faces']}
+            self._save_vectors()
+
+    def _save_vectors(self):
+        tmp = self.vector_file.with_name('embeddings.tmp.npz')
+        np.savez(tmp, ids=np.array(list(self.vectors), dtype=str),
+                 vectors=np.stack(list(self.vectors.values())) if self.vectors else np.empty((0, 512), np.float32))
+        tmp.replace(self.vector_file)
 
     def photo(self, pid):
         if pid not in self.state['photos']:
@@ -234,14 +298,19 @@ class Library:
             except BaseException:
                 self.state = before
                 raise
-            self.previous = (label, before)
+            self._remember((label, before))
             return result
 
     def undo(self):
         with self.lock:
             if not self.previous:
                 raise ValueError('Nothing to undo')
-            self.state, self.previous = self.previous[1], None
+            label, before = self.previous
+            if label == 'delete':
+                for photo in before['photos'].values():
+                    if (self.trash / photo['file']).exists():
+                        (self.trash / photo['file']).replace(self.photos_dir / photo['file'])
+            self.state, self.previous = before, None
             self.save()
 
     # ------------------------------------------------------------------ a finished pipeline run
@@ -298,10 +367,8 @@ class Library:
             for fid in ids:
                 state['assign'].setdefault(fid, dict(person=None, manual=False))
             self.vectors = {fid: np.asarray(v, dtype=np.float32) for fid, v in zip(ids, vectors)}
-            tmp = self.vector_file.with_name('embeddings.tmp.npz')
-            np.savez(tmp, ids=np.array(ids, dtype=str), vectors=np.asarray(vectors, dtype=np.float32))
-            tmp.replace(self.vector_file)
-            self.previous = None
+            self._save_vectors()
+            self._remember(None)
             self._tidy()
             self.save()
 

@@ -1,25 +1,9 @@
 import { useState } from 'react'
 import { api, media, photosOf, ranked, type Person } from './api'
-import { Search, useActions } from './actions'
+import { ChoiceBar, DeleteChosen, Search, useActions, useChoice } from './actions'
 import { go, link, useApp } from './context'
 import { Icon } from './icons'
-import { useKeys } from './layers'
 import { Empty, Grid } from './Photos'
-
-export function useChoice() {
-  const [ids, set] = useState<Set<string> | null>(null)
-  return {
-    on: !!ids, ids: ids ?? new Set<string>(), start: () => set(new Set()), stop: () => set(null),
-    toggle: (id: string) => set(old => { const next = new Set(old); next.delete(id) || next.add(id); return next }),
-  }
-}
-export type Choice = ReturnType<typeof useChoice>
-
-export function ChoiceBar({ choice, children }: { choice: Choice; children: React.ReactNode }) {
-  const { t } = useApp()
-  useKeys(e => { if (e.key === 'Escape') choice.stop() })
-  return <div className="choicebar" role="toolbar"><span aria-live="polite">{t('selected', { n: choice.ids.size })}</span>{children}<button className="round" onClick={choice.stop} aria-label={t('cancel')} title={t('cancel')}><Icon name="close" size={20} /></button></div>
-}
 
 export function People({ favorites }: { favorites?: boolean }) {
   const { state, t, nameOf, counted, openMenu, act, setImporting } = useApp()
@@ -98,39 +82,8 @@ export function PersonPage({ id }: { id: string }) {
         <button className="quiet" disabled={!faces.length} onClick={() => move(faces, [id], choice.stop)}>{t('moveTo')}</button>
         <button className="quiet" disabled={!faces.length} onClick={() => newPerson(faces, choice.stop)}>{t('newPerson')}</button>
         <button className="quiet" disabled={!faces.length} onClick={() => act(() => api.assign(faces, {}), 'didRemove').then(s => s && choice.stop())}>{t('notHere')}</button>
+        <DeleteChosen choice={choice} />
       </ChoiceBar>}
     </>
   )
 }
-
-export function Ungrouped() {
-  const { state, t, counted, openMenu } = useApp()
-  const { faceItems, move, newPerson } = useActions()
-  const choice = useChoice()
-  if (!state) return null
-  const faces = photosWithFaces(state.photos)
-  const ids = faces.filter(f => choice.ids.has(f.face.id)).map(f => f.face.id)
-  return (
-    <>
-      <div className="heading"><h1>{t('ungrouped')}</h1>
-        {!!faces.length && <div className="tools"><span className="count">{counted('face', faces.length)}</span>{!choice.on && <button className="quiet" onClick={choice.start}>{t('select')}</button>}</div>}</div>
-      {!faces.length && <Empty icon="check" title={t('noUngrouped')} text={t('noUngroupedText')} />}
-      <div className="loose">
-        {faces.map(({ face, photo }) => (
-          <button key={face.id} className="face" aria-label={photo.name} aria-pressed={choice.on ? choice.ids.has(face.id) : undefined} aria-haspopup={choice.on ? undefined : 'menu'}
-            onClick={e => choice.on ? choice.toggle(face.id) : openMenu({
-              at: e.currentTarget.getBoundingClientRect(),
-              items: [{ icon: 'photos', label: t('showPhoto'), run: () => go('ungrouped', 'photo', photo.id, face.id) }, ...faceItems(face)],
-            })}>
-            <img src={media('face', face.id)} alt="" loading="lazy" draggable={false} />{choice.on && <span className="tick"><Icon name="check" size={16} /></span>}
-          </button>
-        ))}
-      </div>
-      {choice.on && <ChoiceBar choice={choice}>
-        <button className="quiet" disabled={!ids.length} onClick={() => move(ids, [], choice.stop)}>{t('moveTo')}</button>
-        <button className="quiet" disabled={!ids.length} onClick={() => newPerson(ids, choice.stop)}>{t('newPerson')}</button>
-      </ChoiceBar>}
-    </>
-  )
-}
-const photosWithFaces = (photos: import('./api').Photo[]) => photos.flatMap(photo => photo.faces.filter(f => !f.person).map(face => ({ face, photo })))

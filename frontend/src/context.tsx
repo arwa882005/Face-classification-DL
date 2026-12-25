@@ -7,6 +7,7 @@ export const THEMES = ['porcelain', 'warm', 'midnight', 'sage'] as const
 export type Theme = (typeof THEMES)[number]
 export type PickSpec = { title: string; without: string[]; fresh?: boolean; onPick: (person: string | null) => void }
 export type NameSpec = { title: string; value: string; onSave: (name: string) => void }
+export type ConfirmSpec = { title: string; text: string; yes: string; onYes: () => void }
 type Results = { added: number; duplicate: number; bad: string[]; lost: string[] }
 const nothing: Results = { added: 0, duplicate: 0, bad: [], lost: [] }
 
@@ -24,6 +25,7 @@ type Value = {
   menu: MenuSpec | null; openMenu: (m: MenuSpec | null) => void
   picker: PickSpec | null; pick: (p: PickSpec | null) => void
   naming: NameSpec | null; askName: (n: NameSpec | null) => void
+  confirming: ConfirmSpec | null; confirm: (c: ConfirmSpec | null) => void
   // import and processing
   status: Status | null; running: boolean; finished: boolean; importing: boolean; setImporting: (v: boolean) => void
   uploading: { a: number; b: number } | null; results: Results
@@ -49,6 +51,7 @@ export function Provider({ children }: { children: ReactNode }) {
   const [menu, openMenu] = useState<MenuSpec | null>(null)
   const [picker, pick] = useState<PickSpec | null>(null)
   const [naming, askName] = useState<NameSpec | null>(null)
+  const [confirming, confirm] = useState<ConfirmSpec | null>(null)
   const [importing, setImporting] = useState(false)
   const [finished, setFinished] = useState(false)
   const [uploading, setUploading] = useState<Value['uploading']>(null)
@@ -143,11 +146,11 @@ export function Provider({ children }: { children: ReactNode }) {
       state, offline, reload, lang, setLang, theme, setTheme, narrow, setNarrow, t,
       counted: (noun, n) => count(lang, noun, n),
       nameOf: p => p.name || t('person', { n: p.number }),
-      act, undo, toast, hush: () => setToast(null), menu, openMenu, picker, pick, naming, askName,
+      act, undo, toast, hush: () => setToast(null), menu, openMenu, picker, pick, naming, askName, confirming, confirm,
       status, running, finished, importing, uploading, results, addFiles, process,
       setImporting: open => { setImporting(open); if (!open) { setFinished(false); setResults(nothing) } },
     }
-  }, [state, offline, reload, lang, theme, narrow, act, undo, toast, menu, picker, naming, status, running, finished, importing, uploading, results, addFiles, process])
+  }, [state, offline, reload, lang, theme, narrow, act, undo, toast, menu, picker, naming, confirming, status, running, finished, importing, uploading, results, addFiles, process])
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 

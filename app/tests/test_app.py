@@ -172,6 +172,51 @@ class Tests(Case):
         self.assertTrue(s['people'][0]['favorite'])
         self.assertEqual(self.web.patch('/api/photos/nope', json={'favorite': True}).status_code, 404)
 
+    def files(self):
+        root = Path(self.tmp.name) / 'library'
+        return sorted(str(p.relative_to(root)) for p in root.rglob('*') if p.is_file() and 'runs' not in p.parts)
+
+    def test_delete_and_undo(self):
+        s = self.album()
+        before = self.files()
+        both = next(p['id'] for p in s['photos'] if len(p['faces']) == 2)
+        s2 = self.web.post('/api/photos/delete', json={'photos': [both]}).json()
+        self.assertEqual((len(s2['photos']), s2['people'], s2['undo']), (4, [], 'delete'))   # two lone faces are left
+        self.assertEqual(self.web.get(f'/media/thumb/{both}').status_code, 404)
+        s3 = self.web.post('/api/undo').json()
+        self.assertEqual((s3['photos'], s3['people']), (s['photos'], s['people']))
+        self.assertEqual(self.files(), before)
+        self.assertEqual(self.web.post('/api/photos/delete', json={'photos': [both, 'nope']}).status_code, 404)
+        self.assertEqual(self.files(), before)
+
+    def test_deleted_photos_leave_nothing_behind(self):
+        s = self.album()
+        both = next(p for p in s['photos'] if len(p['faces']) == 2)
+        detector, _, embedder, _ = self.app.state.runner.components
+        root = Path(self.tmp.name) / 'library'
+        self.assertEqual((len(detector.known), len(embedder.known)), (5, 5))
+        self.web.post('/api/photos/delete', json={'photos': [both['id']]})
+        self.add('new.png', picture(4, seed=30))        # the next change ends the time in which Undo is possible
+        self.assertFalse(any(both['id'] in f for f in self.files()))
+        self.assertEqual(list((root / 'trash').iterdir()), [])
+        self.assertFalse((root / 'runs').exists())
+        self.assertEqual((len(detector.known), len(embedder.known)), (4, 3))
+        self.assertEqual(len(self.app.state.library.vectors), 3)
+        self.assertEqual(self.add('again.png', picture(1, 2, seed=0)), 'added')
+        self.assertEqual([len(g) for g in self.groups(self.process())], [2, 2])
+        self.web.post('/api/photos/delete', json={'photos': [p['id'] for p in self.state()['photos']]})
+        self.assertEqual(self.web.post('/api/process').status_code, 400)
+        self.open()                                     # and so does a restart
+        self.assertEqual([f for f in self.files() if 'webp' in f or 'png' in f], [])
+        self.assertEqual(self.state()['photos'], [])
+
+    def test_no_delete_while_processing(self):
+        s = self.album()
+        self.app.state.runner.busy.acquire()
+        self.assertEqual(self.web.post('/api/photos/delete', json={'photos': [s['photos'][0]['id']]}).status_code, 409)
+        self.app.state.runner.busy.release()
+        self.assertEqual(len(self.state()['photos']), 5)
+
     def test_bad_requests_change_nothing(self):
         s = self.album()
         one = s['people'][0]['id']

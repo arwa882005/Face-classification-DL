@@ -3,7 +3,7 @@ export type Lang = 'en' | 'ar'
 const en = {
   // navigation
   library: 'Library', faces: 'Face Management', other: 'Other', allPhotos: 'All Photos', people: 'People', favoritePhotos: 'Favorite Photos',
-  favoritePeople: 'Favorite People', recent: 'Recently Added', review: 'Review Matches', ungrouped: 'Ungrouped Faces',
+  favoritePeople: 'Favorite People', recent: 'Recently Added', review: 'Review Matches',
   settings: 'Settings', import: 'Import Photos', menu: 'Menu', collapse: 'Hide sidebar labels', expand: 'Show sidebar labels',
   // common
   person: 'Person {n}', close: 'Close', cancel: 'Cancel', done: 'Done', save: 'Save', undo: 'Undo', back: 'Back', more: 'More', select: 'Select', selected: '{n} selected',
@@ -18,6 +18,7 @@ const en = {
   // photos
   noPhotos: 'Start with your photos', noPhotosText: 'Drop them anywhere in this window.', noFavorites: 'No favorite photos yet',
   noFavoritesText: 'Use the heart while viewing a photo to keep it here.',
+  delete: 'Delete', deleteTitle: 'Delete {photos}?', deleteText: 'Removed from FaceOrganizer only. The originals on your computer are not changed.', didDelete: 'Deleted',
   // viewer
   showFaces: 'Show faces', hideFaces: 'Hide faces', info: 'Information', noFaces: 'No faces found', notAnalysed: 'Not analysed yet', notReadable: 'This photo could not be analysed',
   missing: 'Photo unavailable', of: '{a} of {b}', addedOn: 'Added {date}', viewAll: 'View all photos of this person', setCover: 'Set as cover photo',
@@ -28,7 +29,6 @@ const en = {
   details: 'Details', caughtUp: 'All caught up', caughtUpText: 'There are no matches to review.', again: 'Look at them again', setAside: 'Set aside as not sure: {n}',
   distance: 'Distance {d}. A lower number means the faces look more alike.', scale: 'Faces are grouped automatically up to {g}. You are asked about pairs up to {v}.',
   scaleGrouped: 'Below {s} is a close match. Between {s} and {g} a face is grouped, but worth checking.',
-  noUngrouped: 'Every face has a person', noUngroupedText: 'Faces that match no one will appear here.',
   // import
   drop: 'Drop photos to import', dropHere: 'Drop photos here', choosePhotos: 'Choose photos', chooseFolder: 'Choose a folder', local: 'Photos stay on this computer.',
   uploading: 'Importing {a} of {b}', loading: 'Preparing', detecting: 'Finding faces · {a} of {b}', embedding: 'Comparing faces', grouping: 'Grouping people',
@@ -42,7 +42,7 @@ const en = {
 }
 const ar: typeof en = {
   library: 'المكتبة', faces: 'إدارة الوجوه', other: 'أخرى', allPhotos: 'كل الصور', people: 'الأشخاص', favoritePhotos: 'الصور المفضّلة',
-  favoritePeople: 'الأشخاص المفضّلون', recent: 'المضافة حديثًا', review: 'مراجعة التطابقات', ungrouped: 'وجوه غير مصنّفة',
+  favoritePeople: 'الأشخاص المفضّلون', recent: 'المضافة حديثًا', review: 'مراجعة التطابقات',
   settings: 'الإعدادات', import: 'استيراد الصور', menu: 'القائمة', collapse: 'إخفاء أسماء الشريط الجانبي', expand: 'إظهار أسماء الشريط الجانبي',
   person: 'شخص {n}', close: 'إغلاق', cancel: 'إلغاء', done: 'تم', save: 'حفظ', undo: 'تراجع', back: 'رجوع', more: 'المزيد', select: 'تحديد', selected: 'المحدّد: {n}',
   previous: 'السابق', next: 'التالي', retry: 'إعادة المحاولة', failed: 'تعذّر تنفيذ ذلك. لم يتغيّر شيء.', undone: 'تم التراجع',
@@ -54,6 +54,7 @@ const ar: typeof en = {
   moveTo: 'نقل إلى…', newPerson: 'شخص جديد', notHere: 'ليس هذا الشخص', choosePerson: 'اختر شخصًا', mergeTitle: 'دمج {name} مع',
   noPhotos: 'ابدأ بصورك', noPhotosText: 'أفلتها في أي مكان من هذه النافذة.', noFavorites: 'لا توجد صور مفضّلة بعد',
   noFavoritesText: 'استخدم رمز القلب أثناء عرض صورة لإبقائها هنا.',
+  delete: 'حذف', deleteTitle: 'حذف {photos}؟', deleteText: 'الحذف من FaceOrganizer فقط. لن تتغيّر الملفات الأصلية على جهازك.', didDelete: 'تم الحذف',
   showFaces: 'إظهار الوجوه', hideFaces: 'إخفاء الوجوه', info: 'المعلومات', noFaces: 'لا توجد وجوه', notAnalysed: 'لم تُحلّل بعد', notReadable: 'تعذّر تحليل هذه الصورة',
   missing: 'الصورة غير متاحة', of: '{a} من {b}', addedOn: 'أضيفت في {date}', viewAll: 'عرض كل صور هذا الشخص', setCover: 'تعيين كصورة غلاف',
   renamePerson: 'إعادة تسمية الشخص', favPerson: 'إضافة إلى الأشخاص المفضّلين', unfavPerson: 'إزالة من الأشخاص المفضّلين', assignOther: 'إسناد إلى شخص آخر…',
@@ -62,7 +63,6 @@ const ar: typeof en = {
   details: 'التفاصيل', caughtUp: 'اكتملت المراجعة', caughtUpText: 'لا توجد تطابقات للمراجعة.', again: 'مراجعتها مرة أخرى', setAside: 'مؤجّلة لعدم التأكد: {n}',
   distance: 'المسافة {d}. كلما قلّ الرقم زاد التشابه بين الوجهين.', scale: 'تُجمّع الوجوه تلقائيًا حتى {g}. وتُسأل عن الأزواج حتى {v}.',
   scaleGrouped: 'ما دون {s} تطابق قوي. وبين {s} و{g} يُصنّف الوجه، لكنه يستحق التحقق.',
-  noUngrouped: 'لكل وجه شخص', noUngroupedText: 'ستظهر هنا الوجوه التي لا تطابق أحدًا.',
   drop: 'أفلت الصور لاستيرادها', dropHere: 'أفلت الصور هنا', choosePhotos: 'اختيار صور', chooseFolder: 'اختيار مجلد', local: 'تبقى الصور على هذا الجهاز.',
   uploading: 'استيراد {a} من {b}', loading: 'جارٍ التحضير', detecting: 'البحث عن الوجوه · {a} من {b}', embedding: 'مقارنة الوجوه', grouping: 'تجميع الأشخاص',
   finished: 'مكتبتك جاهزة', background: 'يمكنك متابعة التصفح أثناء ذلك.', waiting: 'البحث عن الأشخاص في الصور الجديدة', errorModels: 'نماذج الوجوه غير موجودة. شغّل prepare_models.py ثم أعد المحاولة.',

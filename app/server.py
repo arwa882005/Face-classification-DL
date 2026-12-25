@@ -27,6 +27,10 @@ class PhotoEdit(BaseModel):
     favorite: bool
 
 
+class Delete(BaseModel):
+    photos: list[str] = Field(min_length=1)
+
+
 class Merge(BaseModel):
     target: str
     sources: list[str] = Field(min_length=1)
@@ -50,6 +54,8 @@ class Answer(BaseModel):
 def build(folder=ROOT / 'library', components=None):
     library = Library(folder)
     runner = Runner(library, components)
+    library.forget = runner.forget
+    library.purge()
     app = FastAPI(title='FaceOrganizer')
     app.state.library, app.state.runner = library, runner
 
@@ -100,6 +106,17 @@ def build(folder=ROOT / 'library', components=None):
             library.edit_person(pid, body.name, body.cover)
         if body.favorite is not None:
             library.favorite('people', pid, body.favorite)
+        return state()
+
+    @app.post('/api/photos/delete')
+    def delete_photos(body: Delete):
+        # The lock also keeps a run from starting while files are moved
+        if not runner.busy.acquire(blocking=False):
+            raise HTTPException(409, 'Processing is running')
+        try:
+            library.delete_photos(body.photos)
+        finally:
+            runner.busy.release()
         return state()
 
     @app.patch('/api/photos/{pid}')
