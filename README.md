@@ -78,3 +78,30 @@ InsightFace pretrained weights follow the upstream non-commercial research terms
 ![Distances of same and different pairs](results/lfw/arcface_distances.png)
 
 Source: the saved outputs of [the complete pipeline notebook](Notebooks/FaceOrganizer_Complete_Pipeline.ipynb).
+
+## RetinaFace test results on WIDER FACE
+
+Face detection uses the pretrained RetinaFace ResNet-50 (not trained by us). We measured Average Precision (AP) on a **300-image random subset** of the WIDER FACE validation set. The full 3,226-image run is still pending.
+
+| RetinaFace ResNet-50 | Easy | Medium | Hard |
+|---|---|---|---|
+| Ours (`retina-face` package, single scale, 300 images) | 95.9 | 94.5 | 86.8 |
+| Paper, Table 1 (multi-scale and flip test, validation set) | 96.7 | 96.1 | 91.4 |
+
+The two rows are not a like-for-like comparison: the test settings and the number of images differ.
+
+Recall by face size at detection score 0.9 or higher:
+
+| Face size | Faces | Recall |
+|---|---|---|
+| under 16 px | 1152 | 39.2% |
+| 16-32 px | 875 | 76.8% |
+| 32-64 px | 576 | 87.8% |
+| 64-128 px | 283 | 94.7% |
+| 128 px and over | 146 | 95.2% |
+
+![Precision-recall curves on WIDER FACE](results/retinaface/widerface/pr_curves.png)
+
+Evaluation code: [RetinaFace WIDER FACE notebook](Notebooks/RetinaFace_WIDERFACE_Evaluation.ipynb).
+
+Reference: J. Deng, J. Guo, E. Ververas, I. Kotsia and S. Zafeiriou, *RetinaFace: Single-shot Multi-level Face Localisation in the Wild*, CVPR 2020. [Read the paper](References/Deng_RetinaFace_Single-Shot_Multi-Level_Face_Localisation_in_the_Wild_CVPR_2020_paper.pdf).

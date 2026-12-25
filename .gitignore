@@ -61,3 +61,4 @@ __pycache__/
 !/results/lfw/arcface_buffalo_l_scores.csv
 !/results/lfw/arcface_roc.png
 !/results/lfw/arcface_distances.png
+!/results/retinaface/widerface/pr_curves.png
