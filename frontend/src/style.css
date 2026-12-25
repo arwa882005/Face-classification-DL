@@ -85,8 +85,9 @@ main { padding: 26px var(--edge) 96px; }
 .frame { position: relative; aspect-ratio: var(--ratio); width: min(100cqw, 100cqh * var(--ratio)); }
 .frame img { display: block; width: 100%; height: 100%; background-size: 100% 100%; border-radius: 4px; }
 .frame .nothing { height: 100%; display: grid; place-items: center; background: var(--hover); }
-.outline { position: absolute; border: 2px solid #fff; border-radius: 14%; box-shadow: 0 0 0 1px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(0 0 0 / .35); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.outline { position: absolute; border: 2px solid #fff; border-radius: 14%; box-shadow: 0 0 0 1px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(0 0 0 / .35); opacity: 0; transition: opacity .15s; }
 .outline.shown { opacity: 1; }
+.outline:hover { z-index: 1; }
 .outline b { position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); max-width: 180px; padding: 3px 9px; border-radius: 99px; background: rgb(0 0 0 / .72); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .step { position: absolute; top: 50%; translate: 0 -50%; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; z-index: 1; }
 .step:hover:not(:disabled) { background: var(--hover); }
@@ -97,6 +98,7 @@ main { padding: 26px var(--edge) 96px; }
 .viewer-people button { display: flex; align-items: center; gap: 10px; flex: none; font-size: 15px; font-weight: 500; border-radius: 99px; padding-inline-end: 8px; }
 .viewer-people button span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-people img { width: 44px; height: 44px; border-radius: 50%; }
+.viewer-people .others, .viewer-people .nothing { flex: none; align-self: center; font-size: 15px; color: var(--muted); }
 .viewer-people [aria-current] { font-weight: 700; }
 .viewer-people [aria-current] img { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
 

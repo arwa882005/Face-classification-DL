@@ -3,7 +3,7 @@
 The detector and embedder are wrapped only to count calls and to remember results per picture,
 so photos that were processed before are not computed again. Clustering always runs on all faces.
 """
-import ast, hashlib, json, os, shutil, threading, time, traceback
+import ast, hashlib, json, shutil, threading, time, traceback
 
 import numpy as np
 import pandas as pd
@@ -12,9 +12,6 @@ from src.components import ROOT, Detection, create
 from src.organizer import organize
 
 MODE = 'expanded'
-# TensorFlow's oneDNN kernels ran out of memory on an 8 GB laptop. Must be set before TensorFlow is imported.
-os.environ.setdefault('TF_ENABLE_ONEDNN_OPTS', '0')
-os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
 
 
 def digest(array):

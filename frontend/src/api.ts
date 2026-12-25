@@ -1,6 +1,6 @@
 export type Face = { id: string; person: string | null; manual: boolean; box: [number, number, number, number] }
 export type Photo = {
-  id: string; name: string; width: number; height: number; date: string; added: string
+  id: string; name: string; width: number; height: number; date: string; dated: boolean; added: string
   processed: boolean; failed: boolean; faces: Face[]
 }
 export type Person = { id: string; number: number; name: string; cover: string; faces: string[] }

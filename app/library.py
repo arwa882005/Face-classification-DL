@@ -473,10 +473,11 @@ class Library:
                     id=fid, person=s['assign'][fid]['person'], manual=s['assign'][fid]['manual'],
                     box=[x1 / p['width'], y1 / p['height'], x2 / p['width'], y2 / p['height']]))
 
-            def cover(faces):    # the largest detected face usually gives the sharpest circle
-                return max(faces, key=lambda f: (s['faces'][f]['box'][2] - s['faces'][f]['box'][0]))
+            def cover(faces):    # a portrait if there is one, otherwise the largest face in the least crowded photo
+                return min(faces, key=lambda f: (len(by_photo[s['faces'][f]['photo']]),
+                                                 s['faces'][f]['box'][0] - s['faces'][f]['box'][2]))
             return dict(
-                photos=[dict(id=i, name=p['name'], width=p['width'], height=p['height'], date=p['date'] or p['added'],
+                photos=[dict(id=i, name=p['name'], width=p['width'], height=p['height'], date=p['date'] or p['added'], dated=bool(p['date']),
                              added=p['added'], processed=p['processed'], failed=bool(p['error']),
                              faces=by_photo.get(i, [])) for i, p in s['photos'].items()],
                 people=[dict(id=i, number=p['number'], name=p['name'], cover=p['cover'] or cover(groups[i]),

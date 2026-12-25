@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { media } from './api'
 import { go, useApp } from './context'
-import { day } from './i18n'
+import { count, day } from './i18n'
 import { Icon } from './icons'
 import { photosOf } from './People'
 
@@ -10,6 +10,7 @@ export function Viewer({ person, photo: id }: { person: string; photo: string })
   const [outlines, setOutlines] = useState(false)
   const [hovered, setHovered] = useState<string | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [ready, setReady] = useState<string | null>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const list = state ? photosOf(state, person) : []
   const index = list.findIndex(p => p.id === id)
@@ -43,13 +44,17 @@ export function Viewer({ person, photo: id }: { person: string; photo: string })
   if (!state || !photo) return null
 
   const known = new Map(state.people.map(p => [p.id, p]))
-  const label = (who: string | null) => (who ? nameOf(known.get(who)!) : t('ungrouped'))
-  const faces = [...photo.faces].sort((a, b) => a.box[0] - b.box[0])
+  const label = (who: string) => nameOf(known.get(who)!)
+  // The strip below follows the faces in the photo from left to right, in both reading directions
+  const faces = [...photo.faces].sort((a, b) => (a.box[0] - b.box[0]) * (lang === 'ar' ? -1 : 1))
+  const grouped = faces.filter(f => f.person)
+  const others = faces.length - grouped.length
+  const date = day(lang, photo.date)
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={photo.name} tabIndex={-1} ref={dialog}>
       <div className="viewer-top">
         <button className="round" onClick={close} aria-label={t('close')} title={t('close')}><Icon name="close" /></button>
-        <div className="viewer-title"><span>{day(lang, photo.date)}</span><small>{t('of', { a: index + 1, b: list.length })}</small></div>
+        <div className="viewer-title"><span>{photo.dated ? date : t('addedOn', { date })}</span><small>{t('of', { a: index + 1, b: list.length })}</small></div>
         <button className="round" aria-pressed={outlines} disabled={!faces.length} onClick={() => setOutlines(!outlines)}
           aria-label={t(outlines ? 'hideFaces' : 'showFaces')} title={t(outlines ? 'hideFaces' : 'showFaces')}><Icon name="face" /></button>
       </div>
@@ -57,25 +62,27 @@ export function Viewer({ person, photo: id }: { person: string; photo: string })
         <button className="step before" onClick={() => move(-1)} disabled={index === 0} aria-label={t('previous')}><Icon name="back" size={28} /></button>
         <div className="frame" dir="ltr" style={{ '--ratio': photo.width / photo.height } as React.CSSProperties}>
           {failed === photo.id ? <p className="nothing" dir="auto">{t('missing')}</p>
-            : <img key={photo.id} src={media('preview', photo.id)} alt={photo.name} onError={() => setFailed(photo.id)}
+            : <img key={photo.id} src={media('preview', photo.id)} alt={photo.name} onError={() => setFailed(photo.id)} onLoad={() => setReady(photo.id)}
               style={{ backgroundImage: `url(${media('thumb', photo.id)})` }} />}
-          {failed !== photo.id && faces.map(f => (
+          {ready === photo.id && faces.map(f => (
             <span key={f.id} className={outlines || hovered === f.id ? 'outline shown' : 'outline'}
+              onMouseEnter={() => setHovered(f.id)} onMouseLeave={() => setHovered(null)}
               style={{ left: `${f.box[0] * 100}%`, top: `${f.box[1] * 100}%`, width: `${(f.box[2] - f.box[0]) * 100}%`, height: `${(f.box[3] - f.box[1]) * 100}%` }}>
-              <b dir="auto">{label(f.person)}</b>
+              {f.person && (hovered === f.id || faces.length <= 3) && <b dir="auto">{label(f.person)}</b>}
             </span>
           ))}
         </div>
         <button className="step after" onClick={() => move(1)} disabled={index === list.length - 1} aria-label={t('next')}><Icon name="next" size={28} /></button>
       </div>
       <div className="viewer-people" aria-label={t('inPhoto')}>
-        {faces.map(f => (
-          <button key={f.id} disabled={!f.person} onMouseEnter={() => setHovered(f.id)} onMouseLeave={() => setHovered(null)}
+        {grouped.map(f => (
+          <button key={f.id} onMouseEnter={() => setHovered(f.id)} onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered(f.id)} onBlur={() => setHovered(null)}
             onClick={() => go('people', f.person!, photo.id)} aria-current={f.person === person ? 'true' : undefined}>
-            <img src={media('face', f.id)} alt="" /><span dir="auto">{label(f.person)}</span>
+            <img src={media('face', f.id)} alt="" /><span dir="auto">{label(f.person!)}</span>
           </button>
         ))}
+        {others > 0 && <span className="others">{count(lang, 'others', others)}</span>}
         {!faces.length && <span className="nothing">{t('noFaces')}</span>}
       </div>
     </div>
