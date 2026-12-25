@@ -149,6 +149,8 @@ class Runner:
                                  confidence=float(r['confidence']),
                                  cluster=None if r[MODE] == 'Unassigned' else r[MODE]))
         library.apply_run(rows, np.load(out / 'embeddings.npy')[keep] if keep else np.empty((0, 512)), photos)
+        for pid in photos:
+            library.draw_faces(pid)       # so that the People page opens at once
         # organize() copies every photo into its folders, so keep only the latest run
         for old in runs.iterdir():
             if old.is_dir() and old != out:

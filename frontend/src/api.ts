@@ -1,16 +1,20 @@
 export type Face = { id: string; person: string | null; manual: boolean; box: [number, number, number, number] }
 export type Photo = {
   id: string; name: string; width: number; height: number; date: string; dated: boolean; added: string
-  processed: boolean; failed: boolean; faces: Face[]
+  processed: boolean; failed: boolean; favorite: boolean; faces: Face[]
 }
-export type Person = { id: string; number: number; name: string; cover: string; faces: string[] }
+export type Person = { id: string; number: number; name: string; cover: string; favorite: boolean; faces: string[] }
 export type Status = {
   state: 'idle' | 'loading' | 'detecting' | 'embedding' | 'grouping' | 'done' | 'failed'
   done: number; total: number; faces: number; seconds: number; error: 'models' | 'unknown' | null
 }
 export type State = {
   photos: Photo[]; people: Person[]; review: number; unsure: number; undo: string | null; status: Status
+  target?: string | null
 }
+export type Question = { kind: 'people' | 'ungrouped' | 'grouped'; face: string; person: string; nearest: string; other?: string; distance: number }
+export type Questions = { questions: Question[]; thresholds: { strict: number; grouping: number; verification: number } }
+export type Imported = 'added' | 'duplicate' | 'unsupported' | 'unreadable' | 'too_large'
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData
@@ -25,7 +29,45 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 
 export const api = {
   state: () => call<State>('GET', '/api/state'),
-  person: (id: string, edit: { name?: string; cover?: string }) => call<State>('PATCH', `/api/people/${id}`, edit),
+  status: () => call<Status>('GET', '/api/status'),
+  process: () => call<Status>('POST', '/api/process'),
+  add: (file: File) => {
+    const form = new FormData()
+    form.append('file', file, file.name)
+    return call<{ status: Imported }>('POST', '/api/photos', form)
+  },
+  person: (id: string, edit: { name?: string; cover?: string; favorite?: boolean }) => call<State>('PATCH', `/api/people/${id}`, edit),
+  photo: (id: string, edit: { favorite: boolean }) => call<State>('PATCH', `/api/photos/${id}`, edit),
+  merge: (target: string, sources: string[]) => call<State>('POST', '/api/merge', { target, sources }),
+  assign: (faces: string[], to: { person?: string; new?: boolean; name?: string }) => call<State>('POST', '/api/assign', { faces, ...to }),
+  questions: () => call<Questions>('GET', '/api/review'),
+  answer: (body: { face: string; person: string; answer: 'same' | 'different' | 'unsure' | 'assign'; other?: string; to?: string }) => call<State>('POST', '/api/review', body),
+  revisit: () => call<State>('POST', '/api/review/revisit'),
+  undo: () => call<State>('POST', '/api/undo'),
 }
 
 export const media = (kind: 'thumb' | 'preview' | 'face' | 'original', id: string) => `/media/${kind}/${id}`
+
+/* ---------- reading the state */
+const newest = (key: 'date' | 'added') => (a: Photo, b: Photo) => b[key].localeCompare(a[key])
+export const photosOf = (state: State, person: string) =>
+  state.photos.filter(p => p.faces.some(f => f.person === person)).sort(newest('date'))
+
+/** The photos behind a page. The viewer moves through the same list. */
+export function photosAt(state: State, place: string[], photo?: string): Photo[] {
+  switch (place[0]) {
+    case 'people': return photosOf(state, place[1])
+    case 'favorites': return state.photos.filter(p => p.favorite).sort(newest('date'))
+    case 'recent': return [...state.photos].sort(newest('added')).slice(0, 200)
+    case 'review': case 'ungrouped': return state.photos.filter(p => p.id === photo)
+    default: return [...state.photos].sort(newest('date'))
+  }
+}
+/** Named people first, then those with the most photos. */
+export function ranked(state: State) {
+  const total = new Map<string, number>()
+  for (const photo of state.photos)
+    for (const id of new Set(photo.faces.map(f => f.person))) if (id) total.set(id, (total.get(id) ?? 0) + 1)
+  return state.people.map(p => ({ ...p, photos: total.get(p.id) ?? 0 }))
+    .sort((a, b) => Number(!a.name) - Number(!b.name) || b.photos - a.photos || a.number - b.number)
+}

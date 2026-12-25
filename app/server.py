@@ -20,6 +20,11 @@ LOCAL = {'127.0.0.1', 'localhost', 'testserver'}
 class PersonEdit(BaseModel):
     name: Optional[str] = Field(None, max_length=200)
     cover: Optional[str] = None
+    favorite: Optional[bool] = None
+
+
+class PhotoEdit(BaseModel):
+    favorite: bool
 
 
 class Merge(BaseModel):
@@ -91,7 +96,15 @@ def build(folder=ROOT / 'library', components=None):
 
     @app.patch('/api/people/{pid}')
     def edit_person(pid: str, body: PersonEdit):
-        library.edit_person(pid, body.name, body.cover)
+        if body.name is not None or body.cover is not None:
+            library.edit_person(pid, body.name, body.cover)
+        if body.favorite is not None:
+            library.favorite('people', pid, body.favorite)
+        return state()
+
+    @app.patch('/api/photos/{pid}')
+    def edit_photo(pid: str, body: PhotoEdit):
+        library.favorite('photos', pid, body.favorite)
         return state()
 
     @app.post('/api/merge')

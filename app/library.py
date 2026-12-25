@@ -64,6 +64,7 @@ class Library:
         self.file = self.root / 'library.json'
         self.vector_file = self.root / 'embeddings.npz'
         self.lock = threading.RLock()
+        self.drawing = threading.Lock()     # one derived picture at a time
         self.state = copy.deepcopy(EMPTY)
         if self.file.exists():
             self.state.update(json.loads(self.file.read_text(encoding='utf-8')))
@@ -121,23 +122,44 @@ class Library:
             face = self.face(key)
             target = self.cache / 'face' / f'{key}.webp'
             if not target.exists():
-                image = open_rgb(self.photos_dir / self.photo(face['photo'])['file'])
-                x1, y1, x2, y2 = face['box']
-                side = min(1.55 * max(x2 - x1, y2 - y1), image.width, image.height)
-                left = min(max((x1 + x2 - side) / 2, 0), image.width - side)
-                top = min(max((y1 + y2 - side) / 2, 0), image.height - side)
-                crop = image.crop(tuple(round(v) for v in (left, top, left + side, top + side)))
-                crop.resize((320, 320), Image.LANCZOS).save(target, quality=86)
+                self.draw_faces(face['photo'])
             return target
         photo = self.photo(key)
         if kind == 'original':
             return self.photos_dir / photo['file']
         target = self.cache / kind / f'{key}.webp'
-        if not target.exists():
-            image = open_rgb(self.photos_dir / photo['file'])
-            image.thumbnail((640, 640) if kind == 'thumb' else (2400, 2400))
-            image.save(target, quality=82 if kind == 'thumb' else 90)
+        with self.drawing:
+            if not target.exists():
+                image = open_rgb(self.photos_dir / photo['file'])
+                image.thumbnail((640, 640) if kind == 'thumb' else (2400, 2400))
+                self._store(image, target, 82 if kind == 'thumb' else 90)
         return target
+
+    @staticmethod
+    def _store(image, target, quality):
+        """The finished file appears at once, so a half-written picture is never served."""
+        tmp = target.with_suffix('.tmp')
+        image.save(tmp, 'WEBP', quality=quality, method=2)
+        tmp.replace(target)
+
+    def draw_faces(self, photo):
+        """All missing face pictures of one photo, because opening the photo is the slow part."""
+        with self.drawing:
+            with self.lock:
+                boxes = {f: a['box'] for f, a in self.state['faces'].items() if a['photo'] == photo}
+                file = self.photos_dir / self.photo(photo)['file']
+            targets = {f: self.cache / 'face' / f'{f}.webp' for f in boxes}
+            missing = [f for f in boxes if not targets[f].exists()]
+            if not missing:
+                return
+            image = open_rgb(file)
+            for f in missing:
+                x1, y1, x2, y2 = boxes[f]
+                side = min(1.55 * max(x2 - x1, y2 - y1), image.width, image.height)
+                left = min(max((x1 + x2 - side) / 2, 0), image.width - side)
+                top = min(max((y1 + y2 - side) / 2, 0), image.height - side)
+                crop = image.crop(tuple(round(v) for v in (left, top, left + side, top + side)))
+                self._store(crop.resize((320, 320), Image.LANCZOS), targets[f], 86)
 
     # ------------------------------------------------------------------ helpers
     def face(self, fid):
@@ -189,7 +211,7 @@ class Library:
         """Drop empty people. A lone face the user never touched is 'ungrouped', as in group_labels()."""
         for pid, faces in self.members().items():
             person = self.state['people'][pid]
-            if len(faces) == 1 and not person['name'] and not self.state['assign'][faces[0]]['manual']:
+            if len(faces) == 1 and not person['name'] and not person.get('favorite') and not self.state['assign'][faces[0]]['manual']:
                 self._set(faces[0], None, False)
                 faces = []
             if not faces:
@@ -297,6 +319,15 @@ class Library:
                 person['cover'] = cover
         self._change('rename' if name is not None else 'cover', action)
 
+    def favorite(self, kind, key, value):
+        """kind: 'people' or 'photos'. A light mark, so it neither uses up nor is lost by Undo."""
+        with self.lock:
+            self.person(key) if kind == 'people' else self.photo(key)
+            for state in (self.state, self.previous[1] if self.previous else None):
+                if state and key in state[kind]:
+                    state[kind][key]['favorite'] = value
+            self.save()
+
     def merge(self, target, sources):
         sources = [s for s in dict.fromkeys(sources) if s != target]
         for pid in (target, *sources):
@@ -311,6 +342,7 @@ class Library:
                     self._set(fid, target, True)     # the user states that all of these are one person
             for pid in sources:
                 keep['name'] = keep['name'] or self.state['people'][pid]['name']
+                keep['favorite'] = keep.get('favorite', False) or self.state['people'][pid].get('favorite', False)
             self.state['unsure'] = [[target if x in sources else x for x in pair] for pair in self.state['unsure']]
             self.state['unsure'] = [pair for pair in self.state['unsure'] if pair[0] != pair[1]]
             self._allow(f for f, a in self.state['assign'].items() if a['person'] == target)
@@ -479,8 +511,9 @@ class Library:
             return dict(
                 photos=[dict(id=i, name=p['name'], width=p['width'], height=p['height'], date=p['date'] or p['added'], dated=bool(p['date']),
                              added=p['added'], processed=p['processed'], failed=bool(p['error']),
+                             favorite=p.get('favorite', False),
                              faces=by_photo.get(i, [])) for i, p in s['photos'].items()],
-                people=[dict(id=i, number=p['number'], name=p['name'], cover=p['cover'] or cover(groups[i]),
+                people=[dict(id=i, number=p['number'], name=p['name'], favorite=p.get('favorite', False), cover=p['cover'] or cover(groups[i]),
                              faces=groups[i]) for i, p in s['people'].items()],
                 review=len(self.review()), unsure=len(s['unsure']),
                 undo=self.previous[0] if self.previous else None)

@@ -26,6 +26,17 @@ See [models](models/README.md) for checkpoint locations. Place your photos under
 
 For optional post-clustering merging, pass a saved run folder to post_merge.py. Use only trusted configurations because the adapter factory imports local Python code.
 
+## Photo library app
+
+A local interface for the same pipeline: import photos, browse people, correct groups and review uncertain matches. It uses the Expanded mode. Everything stays on this computer.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup_app.ps1   # once: Python packages and model weights
+.\start.bat                                              # or double-click it
+```
+
+The app opens at http://127.0.0.1:8765. Photos, names and corrections are kept in library/, which Git ignores. Use `start.bat --library some-folder` for a separate library. The code is in [app](app) (Python) and [frontend](frontend) (React). Node is needed only to change the interface: `cd frontend; npm install; npm run build`.
+
 ## Which file does what
 
 | Step | File |

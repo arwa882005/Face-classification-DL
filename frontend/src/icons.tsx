@@ -1,18 +1,39 @@
 const paths = {
   close: 'M6 6l12 12M18 6L6 18',
-  back: 'M14.5 5.5L8 12l6.5 6.5',
-  next: 'M9.5 5.5L16 12l-6.5 6.5',
-  search: 'M11 4.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.8 15.8L20 20',
-  look: 'M12 3.5a8.5 8.5 0 100 17zM12 3.5a8.5 8.5 0 110 17',
-  face: 'M4.5 8.5v-2a2 2 0 012-2h2M15.500 4.500h2a2 2 0 012 2v2M19.500 15.500v2a2 2 0 01-2 2h-2M8.500 19.500h-2a2 2 0 01-2-2v-2M9.500 10v.6M14.500 10v.6M9.200 14.300c1.700 1.400 3.900 1.400 5.600 0',
+  back: 'M14.500 5.500L8 12l6.500 6.500',
+  next: 'M9.500 5.500L16 12l-6.500 6.500',
+  search: 'M11 4.500a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.800 15.800L20 20',
+  check: 'M5 12.500l4.500 4.500L19 7.500',
+  menu: 'M4.500 7.500h15M4.500 12h15M4.500 16.500h15',
+  more: 'M6 12h.01M12 12h.01M18 12h.01',
+  sidebar: 'M6 5h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2zM9.500 5v14',
+  info: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17zM12 11v5M12 8v.01',
+  face: 'M4.500 8.500v-2a2 2 0 012-2h2M15.500 4.500h2a2 2 0 012 2v2M19.500 15.500v2a2 2 0 01-2 2h-2M8.500 19.500h-2a2 2 0 01-2-2v-2M9.500 10v.6M14.500 10v.6M9.200 14.300c1.700 1.400 3.900 1.400 5.600 0',
+  photos: 'M6 4.500h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2v-11a2 2 0 012-2zM4.300 16.500l4.500-4.500 3.500 3.500 2.200-2.200 5.200 4.700M15.500 8.700v.01',
+  person: 'M12 4.500a3.700 3.700 0 100 7.400 3.700 3.700 0 000-7.400zM5 19.500c.4-3.600 3-5.500 7-5.500s6.600 1.900 7 5.500',
+  people: 'M9 5a3.200 3.200 0 100 6.400A3.200 3.200 0 009 5zM3.500 19c.3-3.300 2.500-5 5.500-5s5.200 1.700 5.500 5M15.500 5.300a3.200 3.200 0 010 5.900M17 14.300c2 .6 3.300 2.200 3.500 4.700',
+  heart: 'M12 19.500S4 14.800 4 9.300A4.300 4.300 0 0112 7.200a4.300 4.300 0 018 2.100c0 5.500-8 10.200-8 10.200z',
+  lovedPeople: 'M10 4.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM3.500 19.500c.4-3.500 2.700-5.300 6.500-5.300.6 0 1.200 0 1.700.1M17.300 20s-3.600-2-3.600-4.500a1.950 1.950 0 013.600-1 1.950 1.950 0 013.600 1c0 2.500-3.600 4.500-3.600 4.500z',
+  clock: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17zM12 7.500V12l3 2',
+  review: 'M9 6a6 6 0 100 12A6 6 0 009 6zM15 6a6 6 0 100 12 6 6 0 000-12z',
+  ungrouped: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17z',
+  settings: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6a2 2 0 100 4 2 2 0 000-4zM9 14a2 2 0 100 4 2 2 0 000-4z',
+  import: 'M12 4v11M7.500 10.800l4.500 4.500 4.500-4.500M4.500 16.500V18a2 2 0 002 2h11a2 2 0 002-2v-1.500',
+  pen: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
+  merge: 'M5 6c5 0 5 6 9 6h5M5 18c5 0 5-6 9-6M16 9l3 3-3 3',
+  move: 'M4 12h12M11.500 7.500L16 12l-4.500 4.500M20 5v14',
+  newPerson: 'M10 4.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM3.500 19.500c.4-3.500 2.700-5.300 6.500-5.300.9 0 1.700.1 2.400.3M17.500 14v6M14.500 17h6',
+  notPerson: 'M10 4.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM3.500 19.500c.4-3.500 2.700-5.300 6.500-5.300.9 0 1.700.1 2.400.3M15.500 15l4.500 4.500M20 15l-4.500 4.500',
 }
-/** Direction icons turn around in right-to-left layouts. */
-export function Icon({ name, size = 22 }: { name: keyof typeof paths; size?: number }) {
+export type IconName = keyof typeof paths
+const turning = new Set<IconName>(['back', 'next', 'sidebar', 'merge', 'move'])     // these follow the reading direction
+
+export function Icon({ name, size = 22, filled }: { name: IconName; size?: number; filled?: boolean }) {
   return (
-    <svg className={name === 'back' || name === 'next' ? 'icon turns' : 'icon'} width={size} height={size} viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {name === 'look' && <path d="M12 3.500a8.500 8.500 0 000 17z" fill="currentColor" stroke="none" />}
-      <path d={paths[name]} />
+    <svg className={turning.has(name) ? 'icon turns' : 'icon'} width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor" strokeWidth={name === 'more' ? 2.4 : 1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={paths[name]} strokeDasharray={name === 'ungrouped' ? '3.300 3.380' : undefined} />
+      {name === 'ungrouped' && <path d="M9.500 10v.6M14.500 10v.6M9.200 14.300c1.700 1.400 3.900 1.400 5.600 0" />}
     </svg>
   )
 }

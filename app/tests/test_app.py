@@ -1,5 +1,6 @@
 """Fast tests with stand-in models. Run: python -m unittest app.tests.test_app"""
 import io, tempfile, time, unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -155,6 +156,22 @@ class Tests(Case):
         s = self.process()
         self.assertFalse(any(face in p['faces'] for p in s['people']))
 
+    def test_favorites(self):
+        s = self.album()
+        one, two = [p['id'] for p in s['people']]
+        photo = s['photos'][0]['id']
+        self.web.patch(f'/api/people/{one}', json={'name': 'A'})
+        self.web.patch(f'/api/people/{two}', json={'favorite': True})
+        self.web.patch(f'/api/photos/{photo}', json={'favorite': True})
+        s = self.web.post('/api/undo').json()               # undoes the name, keeps the favorites
+        self.assertEqual([(p['name'], p['favorite']) for p in s['people']], [('', False), ('', True)])
+        self.open()                                         # restart
+        s = self.process()
+        self.assertEqual([p['id'] for p in s['photos'] if p['favorite']], [photo])
+        s = self.web.post('/api/merge', json={'target': one, 'sources': [two]}).json()
+        self.assertTrue(s['people'][0]['favorite'])
+        self.assertEqual(self.web.patch('/api/photos/nope', json={'favorite': True}).status_code, 404)
+
     def test_bad_requests_change_nothing(self):
         s = self.album()
         one = s['people'][0]['id']
@@ -166,6 +183,19 @@ class Tests(Case):
         self.assertEqual(self.web.get('/media/original/..%2Flibrary.json').status_code, 404)
         self.assertEqual(self.web.get('/api/state', headers={'origin': 'http://evil.example'}).status_code, 403)
         self.assertEqual(self.web.get('/api/state', headers={'host': 'evil.example'}).status_code, 403)
+
+    def test_face_pictures_requested_together(self):
+        s = self.album()
+        faces = [f['id'] for p in s['photos'] for f in p['faces']]
+        folder = Path(self.tmp.name) / 'library/cache/face'
+        self.assertEqual({p.stem for p in folder.iterdir()}, set(faces))      # ready when the run ends
+        for picture_file in folder.iterdir():
+            picture_file.unlink()
+        with ThreadPoolExecutor(8) as pool:
+            answers = list(pool.map(lambda f: self.web.get(f'/media/face/{f}'), faces * 6))
+        for answer in answers:
+            self.assertEqual(answer.status_code, 200)
+            Image.open(io.BytesIO(answer.content)).load()
 
     def test_no_paths_or_vectors_exposed(self):
         self.album()
