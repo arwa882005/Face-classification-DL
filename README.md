@@ -116,3 +116,6 @@ Recall by face size at detection score 0.9 or higher:
 Evaluation code: [RetinaFace WIDER FACE notebook](Notebooks/RetinaFace_WIDERFACE_Evaluation.ipynb).
 
 Reference: J. Deng, J. Guo, E. Ververas, I. Kotsia and S. Zafeiriou, *RetinaFace: Single-shot Multi-level Face Localisation in the Wild*, CVPR 2020. [Read the paper](References/Deng_RetinaFace_Single-Shot_Multi-Level_Face_Localisation_in_the_Wild_CVPR_2020_paper.pdf).
+
+
+to see the pipline in our notebook , please download the https://github.com/arwa882005/Face-classification-DL/blob/main/Notebooks/FaceOrganizer_Complete_Pipeline.ipynb with the outputs
