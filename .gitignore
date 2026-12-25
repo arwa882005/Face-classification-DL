@@ -58,6 +58,10 @@ __pycache__/
 !/results/retinaface/widerface/recall_by_size.csv
 !/results/training/history_resnet50_triplet.csv
 !/results/training/val_metrics_resnet50_triplet.json
+!/results/lfw/arcface_buffalo_l_scores.csv
+!/results/lfw/arcface_roc.png
+!/results/lfw/arcface_distances.png
+!/results/retinaface/widerface/pr_curves.png
 
 # FaceOrganizer app
 /library/

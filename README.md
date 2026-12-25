@@ -70,3 +70,49 @@ The app opens at http://127.0.0.1:8765. Photos, names and corrections are kept i
 Open the timestamped directory under results. Start with summary.json for counts, timing and coverage. Use photos.csv for input errors and faces.csv to trace an assignment to a photo. Keep embeddings.npy, crops, contact sheets and all album outputs private.
 
 InsightFace pretrained weights follow the upstream non-commercial research terms. Review proposed folders before relying on identity assignments.
+
+## ArcFace test results on LFW
+
+10-fold evaluation on the official LFW pairs. ArcFace is the pretrained InsightFace Buffalo_L model (not trained by us), compared with a pretrained Inception-ResNet V1 (VGGFace2) on the same pairs and folds.
+
+| Metric (mean ± std) | ArcFace (Buffalo_L) | Inception-ResNet V1 |
+|---|---|---|
+| Accuracy | 99.82 ± 0.27% | 99.22 ± 0.50% |
+| Precision | 100.00 ± 0.00% | 99.63 ± 0.40% |
+| Recall | 99.63 ± 0.53% | 98.80 ± 0.92% |
+| F1 | 99.82 ± 0.27% | 99.21 ± 0.51% |
+| ROC-AUC | 0.9993 ± 0.0018 | 0.9992 ± 0.0008 |
+| TAR at FAR=1% | 99.83 ± 0.32% | 99.23 ± 0.70% |
+
+![ROC curves on LFW](results/lfw/arcface_roc.png)
+
+![Distances of same and different pairs](results/lfw/arcface_distances.png)
+
+Source: the saved outputs of [the complete pipeline notebook](Notebooks/FaceOrganizer_Complete_Pipeline.ipynb).
+
+## RetinaFace test results on WIDER FACE
+
+Face detection uses the pretrained RetinaFace ResNet-50 (not trained by us). We measured Average Precision (AP) on a **300-image random subset** of the WIDER FACE validation set. The full 3,226-image run is still pending.
+
+| RetinaFace ResNet-50 | Easy | Medium | Hard |
+|---|---|---|---|
+| Ours (`retina-face` package, single scale, 300 images) | 95.9 | 94.5 | 86.8 |
+| Paper, Table 1 (multi-scale and flip test, validation set) | 96.7 | 96.1 | 91.4 |
+
+The two rows are not a like-for-like comparison: the test settings and the number of images differ.
+
+Recall by face size at detection score 0.9 or higher:
+
+| Face size | Faces | Recall |
+|---|---|---|
+| under 16 px | 1152 | 39.2% |
+| 16-32 px | 875 | 76.8% |
+| 32-64 px | 576 | 87.8% |
+| 64-128 px | 283 | 94.7% |
+| 128 px and over | 146 | 95.2% |
+
+![Precision-recall curves on WIDER FACE](results/retinaface/widerface/pr_curves.png)
+
+Evaluation code: [RetinaFace WIDER FACE notebook](Notebooks/RetinaFace_WIDERFACE_Evaluation.ipynb).
+
+Reference: J. Deng, J. Guo, E. Ververas, I. Kotsia and S. Zafeiriou, *RetinaFace: Single-shot Multi-level Face Localisation in the Wild*, CVPR 2020. [Read the paper](References/Deng_RetinaFace_Single-Shot_Multi-Level_Face_Localisation_in_the_Wild_CVPR_2020_paper.pdf).
