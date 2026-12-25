@@ -59,3 +59,22 @@ For optional post-clustering merging, pass a saved run folder to post_merge.py. 
 Open the timestamped directory under results. Start with summary.json for counts, timing and coverage. Use photos.csv for input errors and faces.csv to trace an assignment to a photo. Keep embeddings.npy, crops, contact sheets and all album outputs private.
 
 InsightFace pretrained weights follow the upstream non-commercial research terms. Review proposed folders before relying on identity assignments.
+
+## ArcFace test results on LFW
+
+10-fold evaluation on the official LFW pairs. ArcFace is the pretrained InsightFace Buffalo_L model (not trained by us), compared with a pretrained Inception-ResNet V1 (VGGFace2) on the same pairs and folds.
+
+| Metric (mean ± std) | ArcFace (Buffalo_L) | Inception-ResNet V1 |
+|---|---|---|
+| Accuracy | 99.82 ± 0.27% | 99.22 ± 0.50% |
+| Precision | 100.00 ± 0.00% | 99.63 ± 0.40% |
+| Recall | 99.63 ± 0.53% | 98.80 ± 0.92% |
+| F1 | 99.82 ± 0.27% | 99.21 ± 0.51% |
+| ROC-AUC | 0.9993 ± 0.0018 | 0.9992 ± 0.0008 |
+| TAR at FAR=1% | 99.83 ± 0.32% | 99.23 ± 0.70% |
+
+![ROC curves on LFW](results/lfw/arcface_roc.png)
+
+![Distances of same and different pairs](results/lfw/arcface_distances.png)
+
+Source: the saved outputs of [the complete pipeline notebook](Notebooks/FaceOrganizer_Complete_Pipeline.ipynb).
